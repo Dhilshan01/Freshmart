@@ -1,0 +1,9 @@
+com\freshmart\service\ProductServiceTest.class
+com\freshmart\service\OrderServiceTest.class
+com\freshmart\AllTests.class
+com\freshmart\service\CustomerServiceTest.class
+com\freshmart\TestFixture.class
+com\freshmart\service\InvoiceServiceTest.class
+com\freshmart\util\SortAndValidatorTest.class
+com\freshmart\billing\BillingServiceTest.class
+com\freshmart\patterns\DesignPatternTest.class

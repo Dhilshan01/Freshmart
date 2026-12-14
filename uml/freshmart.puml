@@ -1,0 +1,648 @@
+@startuml
+' FreshMart Grocery Delivery System - class diagram source (PlantUML).
+' Every class name is prefixed with the Kingston University student ID K2635751.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+title FreshMart Grocery Delivery System - Class Diagram (K2635751)
+
+package model {
+  abstract class K2635751_User {
+    - userId : String
+    - fullName : String
+    - email : String
+    - contactNumber : String
+    - passwordHash : String
+    + {abstract} getRole() : String
+    + checkPassword(password : String) : boolean
+    + changePassword(newPassword : String) : void
+    + getUserId() : String
+    + getFullName() : String
+    + getEmail() : String
+    + getContactNumber() : String
+    + setFullName(fullName : String) : void
+    + setEmail(email : String) : void
+    + setContactNumber(contactNumber : String) : void
+  }
+  class K2635751_Customer {
+    - nic : String
+    - deliveryAddress : String
+    - orderHistory : List<Order>
+    - notifications : List<String>
+    - unreadCount : int
+    + getRole() : String
+    + onStatusChanged(order : Order, oldStatus : OrderStatus, newStatus : OrderStatus) : void
+    + getNotifications() : List<String>
+    + markNotificationsRead() : void
+    + addOrder(order : Order) : void
+    + getOrderHistory() : List<Order>
+    + hasActiveOrders() : boolean
+    + getNic() : String
+    + getDeliveryAddress() : String
+    + setDeliveryAddress(address : String) : void
+  }
+  class K2635751_Administrator {
+    - username : String
+    + getRole() : String
+    + getUsername() : String
+  }
+  class K2635751_Product {
+    - productId : String
+    - name : String
+    - category : ProductCategory
+    - unitPrice : BigDecimal
+    - stockQuantity : int
+    - stockStatus : StockStatus
+    + setStockQuantity(quantity : int) : void
+    + reduceStock(quantity : int) : void
+    + restoreStock(quantity : int) : void
+    + isOrderable() : boolean
+    + setStockStatus(status : StockStatus) : void
+    + setName(name : String) : void
+    + setCategory(category : ProductCategory) : void
+    + setUnitPrice(price : BigDecimal) : void
+  }
+  enum K2635751_ProductCategory {
+    VEGETABLES
+    FRUITS
+    DAIRY
+    HOUSEHOLD_ESSENTIALS
+    - displayName : String
+    - deliveryFee : BigDecimal
+    - minimumOrderValue : BigDecimal
+    - discountRate : BigDecimal
+    - taxRate : BigDecimal
+    + getDeliveryFee() : BigDecimal
+    + getMinimumOrderValue() : BigDecimal
+    + getDiscountRate() : BigDecimal
+    + getTaxRate() : BigDecimal
+  }
+  enum K2635751_StockStatus {
+    IN_STOCK
+    LOW_STOCK
+    OUT_OF_STOCK
+    + {static} LOW_STOCK_THRESHOLD : int = 10
+    + {static} fromQuantity(quantity : int) : StockStatus
+  }
+  class K2635751_ShoppingCart {
+    - items : LinkedHashMap<String, CartItem>
+    + addItem(product : Product, quantity : int) : void
+    + updateQuantity(productId : String, quantity : int) : void
+    + removeItem(productId : String) : boolean
+    + quantityOf(productId : String) : int
+    + getItems() : List<CartItem>
+    + getSubtotal() : BigDecimal
+    + isEmpty() : boolean
+    + clear() : void
+  }
+  class K2635751_CartItem {
+    - product : Product
+    - quantity : int
+    + getLineTotal() : BigDecimal
+    + setQuantity(quantity : int) : void
+  }
+  class K2635751_Order {
+    - orderId : String
+    - customer : Customer
+    - items : List<OrderItem>
+    - placedAt : LocalDateTime
+    - deliveryDate : LocalDate
+    - timeSlot : DeliveryTimeSlot
+    - bill : BillBreakdown
+    - state : OrderState
+    - observers : List<OrderObserver>
+    - invoice : Invoice
+    ~ K2635751_Order(id, customer, items, placedAt, date, slot, bill, initialState : OrderState)
+    + advanceStatus() : boolean
+    + cancel() : boolean
+    + canCancel() : boolean
+    + getNextStatus() : OrderStatus
+    - changeState(newState : OrderState) : void
+    + attach(observer : OrderObserver) : void
+    + detach(observer : OrderObserver) : void
+    + announcePlaced() : void
+    - notifyObservers(oldStatus : OrderStatus, newStatus : OrderStatus) : void
+    + getStatus() : OrderStatus
+    + setInvoice(invoice : Invoice) : void
+  }
+  class K2635751_OrderBuilder <<builder>> {
+    + {static} MAX_DAYS_AHEAD : int = 14
+    - billingService : BillingService
+    - clock : Clock
+    - isProductListed : Predicate<String>
+    - customer : Customer
+    - quantities : LinkedHashMap<Product, Integer>
+    - deliveryDate : LocalDate
+    - timeSlot : DeliveryTimeSlot
+    + forCustomer(customer : Customer) : OrderBuilder
+    + addItem(product : Product, quantity : int) : OrderBuilder
+    + fromCart(cart : ShoppingCart) : OrderBuilder
+    + deliveryDate(date : LocalDate) : OrderBuilder
+    + timeSlot(slot : DeliveryTimeSlot) : OrderBuilder
+    + build(idSupplier : Supplier<String>) : Order
+    + {static} validateDeliveryDate(date : LocalDate, clock : Clock) : void
+  }
+  class K2635751_OrderItem {
+    - product : Product
+    - productId : String
+    - productName : String
+    - category : ProductCategory
+    - unitPrice : BigDecimal
+    - quantity : int
+    + getLineTotal() : BigDecimal
+  }
+  enum K2635751_OrderStatus {
+    PLACED
+    PACKED
+    OUT_FOR_DELIVERY
+    DELIVERED
+    CANCELLED
+    + isFinal() : boolean
+  }
+  enum K2635751_DeliveryTimeSlot {
+    MORNING
+    AFTERNOON
+    EVENING
+    - label : String
+    - window : String
+  }
+  class K2635751_BillBreakdown {
+    - categorySubtotals : EnumMap<ProductCategory, BigDecimal>
+    - categoryDiscounts : EnumMap<ProductCategory, BigDecimal>
+    - categoryTaxes : EnumMap<ProductCategory, BigDecimal>
+    - productTotal : BigDecimal
+    - discount : BigDecimal
+    - deliveryFee : BigDecimal
+    - tax : BigDecimal
+    - finalAmount : BigDecimal
+    + isDiscountApplied() : boolean
+    + getTaxableAmount(category : ProductCategory) : BigDecimal
+    + getFinalAmount() : BigDecimal
+  }
+  class K2635751_Invoice {
+    - invoiceNumber : String
+    - order : Order
+    - issuedAt : LocalDateTime
+    + getCustomer() : Customer
+    + getBill() : BillBreakdown
+  }
+}
+
+package billing {
+  interface K2635751_DiscountPolicy <<strategy>> {
+    + calculateDiscounts(subtotals : Map, productTotal : BigDecimal) : Map
+  }
+  interface K2635751_DeliveryFeePolicy <<strategy>> {
+    + calculateDeliveryFee(categories : Set) : BigDecimal
+  }
+  interface K2635751_TaxPolicy <<strategy>> {
+    + calculateTaxes(taxable : Map) : Map
+  }
+  class K2635751_ThresholdCategoryDiscountPolicy {
+    - threshold : BigDecimal = 10000
+    + calculateDiscounts(subtotals : Map, productTotal : BigDecimal) : Map
+  }
+  class K2635751_HighestCategoryDeliveryFeePolicy {
+    + calculateDeliveryFee(categories : Set) : BigDecimal
+  }
+  class K2635751_CategoryTaxPolicy {
+    + calculateTaxes(taxable : Map) : Map
+  }
+  class K2635751_BillingService {
+    - discountPolicy : DiscountPolicy
+    - deliveryFeePolicy : DeliveryFeePolicy
+    - taxPolicy : TaxPolicy
+    + {static} createDefault() : BillingService
+    + buildBill(items : List<OrderItem>) : Bill
+    + calculate(items : List<OrderItem>) : BillBreakdown
+    + minimumOrderValueFor(items : List<OrderItem>) : BigDecimal
+    - subtotalsByCategory(items : List<OrderItem>) : Map
+  }
+}
+
+package repository {
+  interface K2635751_Repository<T> {
+    + save(entity : T) : void
+    + findById(id : String) : Optional<T>
+    + findAll() : List<T>
+    + deleteById(id : String) : boolean
+    + existsById(id : String) : boolean
+    + count() : int
+  }
+  abstract class K2635751_InMemoryRepository<T> {
+    # store : Map<String, T>
+    # {abstract} createStore() : Map<String, T>
+    # {abstract} getId(entity : T) : String
+    # normaliseKey(id : String) : String
+  }
+  class K2635751_ProductRepository {
+    # createStore() : TreeMap
+    + findByCategory(category : ProductCategory) : List<Product>
+    + groupByCategory() : EnumMap<ProductCategory, List<Product>>
+  }
+  class K2635751_CustomerRepository {
+    - nicByEmail : HashMap<String, String>
+    # createStore() : HashMap
+    + findByEmail(email : String) : Optional<Customer>
+    + existsByEmail(email : String) : boolean
+    + updateEmailIndex(oldEmail : String, newEmail : String, nic : String) : void
+  }
+  class K2635751_OrderRepository {
+    # createStore() : LinkedHashMap
+    + findActive() : List<Order>
+    + findByStatus(status : OrderStatus) : List<Order>
+  }
+}
+
+package service {
+  class K2635751_ProductService {
+    - productRepository : ProductRepository
+    - orderRepository : OrderRepository
+    - idGenerator : IdGenerator
+    + addProduct(name : String, category : ProductCategory, price : BigDecimal, stock : int) : Product
+    + updateProduct(id : String, name : String, category : ProductCategory, price : BigDecimal) : Product
+    + removeProduct(id : String) : Product
+    + updateStockQuantity(id : String, quantity : int) : Product
+    + updateStockStatus(id : String, status : StockStatus) : Product
+    + getInventoryByCategory() : Map<ProductCategory, List<Product>>
+    + browseByCategory(category : ProductCategory, sort : ProductSortOrder) : List<Product>
+    + search(query : String) : List<Product>
+    + searchByName(query : String) : List<Product>
+    ~ {static} rankMatch(name : String, query : String) : int
+  }
+  enum K2635751_ProductSortOrder {
+    BY_ID
+    BY_NAME
+    PRICE_LOW_TO_HIGH
+    PRICE_HIGH_TO_LOW
+    - comparator : Comparator<Product>
+  }
+  class K2635751_CustomerService {
+    - customerRepository : CustomerRepository
+    - idGenerator : IdGenerator
+    + register(nic, fullName, contact, address, email, password : String) : Customer
+    + login(email : String, password : String) : Customer
+    + updateProfile(customer : Customer, name, contact, address, email : String) : Customer
+    + changePassword(customer : Customer, current : String, newPassword : String) : void
+    + deleteAccount(customer : Customer) : void
+    + isNicRegistered(nic : String) : boolean
+    + isEmailRegistered(email : String) : boolean
+  }
+  class K2635751_AdminAuthService {
+    - adminsByUsername : HashMap<String, Administrator>
+    + addAdministrator(admin : Administrator) : void
+    + login(username : String, password : String) : Administrator
+  }
+  class K2635751_OrderService {
+    + {static} MAX_DAYS_AHEAD : int = 14
+    - productRepository : ProductRepository
+    - orderRepository : OrderRepository
+    - billingService : BillingService
+    - invoiceService : InvoiceService
+    - idGenerator : IdGenerator
+    - clock : Clock
+    - activityLog : OrderActivityLog
+    + addToCart(cart : ShoppingCart, productId : String, quantity : int) : void
+    + updateCartQuantity(cart : ShoppingCart, productId : String, quantity : int) : void
+    + previewBill(cart : ShoppingCart) : BillBreakdown
+    + placeOrder(customer : Customer, cart : ShoppingCart, date : LocalDate, slot : DeliveryTimeSlot) : Order
+    + validateDeliveryDate(date : LocalDate) : void
+    + getAvailableDeliveryDates() : List<LocalDate>
+    + cancelOrder(customer : Customer, orderId : String) : Order
+    + advanceOrderStatus(orderId : String) : Order
+    + findOrder(orderId : String) : Order
+    + getActivityLog() : OrderActivityLog
+  }
+  class K2635751_InvoiceService {
+    - {static} WIDTH : int = 80
+    - idGenerator : IdGenerator
+    - clock : Clock
+    + createInvoice(order : Order) : Invoice
+    + render(invoice : Invoice) : String
+  }
+}
+
+package ui {
+  abstract class K2635751_Menu <<template method>> {
+    # io : ConsoleIO
+    - exitRequested : boolean
+    # {abstract} getTitle() : String
+    # {abstract} getOptions() : List<MenuOption>
+    # getExitLabel() : String
+    # showStatusLine() : void
+    # confirmExit() : boolean
+    # requestExit() : void
+    + run() : void
+  }
+  class K2635751_MainMenu {
+    - app : AppContext
+    - customerLogin() : void
+    - register() : void
+    - browseAsGuest() : void
+    - adminLogin() : void
+  }
+  class K2635751_CustomerMenu {
+    - app : AppContext
+    - customer : Customer
+    - cart : ShoppingCart
+    - browse() : void
+    - search() : void
+    - manageCart() : void
+    - checkout() : void
+    - orderHistory() : void
+    - cancelOrder() : void
+    - showNotifications() : void
+    - manageAccount() : void
+  }
+  class K2635751_AdminMenu {
+    - app : AppContext
+    - admin : Administrator
+    - viewInventory() : void
+    - addProduct() : void
+    - updateProduct() : void
+    - removeProduct() : void
+    - updateStockQuantity() : void
+    - updateStockStatus() : void
+    - manageOrders() : void
+  }
+  class K2635751_MenuOption {
+    - label : String
+    - action : Runnable
+  }
+  class K2635751_ConsoleIO {
+    - scanner : Scanner
+    - out : PrintStream
+    + readLine(prompt : String) : String
+    + readValidated(prompt : String, validator : Function<String, T>) : T
+    + readInt(prompt : String, min : int, max : int) : int
+    + readAmount(prompt : String) : BigDecimal
+    + confirm(question : String) : boolean
+    + chooseEnum(prompt : String, values : E[]) : E
+    + printHeader(title : String) : void
+    + error(message : String) : void
+  }
+  class K2635751_TablePrinter <<utility>> {
+    + {static} printProducts(io : ConsoleIO, products : List<Product>, showQuantity : boolean) : void
+    + {static} printCart(io : ConsoleIO, cart : ShoppingCart) : void
+    + {static} printOrders(io : ConsoleIO, orders : List<Order>, showCustomer : boolean) : void
+    + {static} printBillSummary(io : ConsoleIO, bill : BillBreakdown) : void
+  }
+  class K2635751_InputCancelledException
+  class K2635751_InputClosedException
+  class K2635751_AppContext {
+    - productService : ProductService
+    - customerService : CustomerService
+    - orderService : OrderService
+    - invoiceService : InvoiceService
+    - adminAuthService : AdminAuthService
+    + products() : ProductService
+    + customers() : CustomerService
+    + orders() : OrderService
+    + invoices() : InvoiceService
+    + adminAuth() : AdminAuthService
+  }
+  class K2635751_FreshMartApp {
+    + {static} createApplication(clock : Clock) : AppContext
+    + {static} main(args : String[]) : void
+  }
+}
+
+package state {
+  interface K2635751_OrderState <<state>> {
+    + getStatus() : OrderStatus
+    + nextState() : OrderState
+    + canCancel() : boolean
+  }
+  class K2635751_PlacedState {
+    + getStatus() : OrderStatus
+    + nextState() : OrderState
+    + canCancel() : boolean
+  }
+  class K2635751_PackedState {
+    + getStatus() : OrderStatus
+    + nextState() : OrderState
+    + canCancel() : boolean
+  }
+  class K2635751_OutForDeliveryState {
+    + getStatus() : OrderStatus
+    + nextState() : OrderState
+    + canCancel() : boolean
+  }
+  class K2635751_DeliveredState {
+    + getStatus() : OrderStatus
+    + nextState() : OrderState
+    + canCancel() : boolean
+  }
+  class K2635751_CancelledState {
+    + getStatus() : OrderStatus
+    + nextState() : OrderState
+    + canCancel() : boolean
+  }
+}
+
+package observer {
+  interface K2635751_OrderObserver <<observer>> {
+    + onStatusChanged(order : Order, oldStatus : OrderStatus, newStatus : OrderStatus) : void
+  }
+  class K2635751_OrderActivityLog {
+    - {static} CAPACITY : int = 20
+    - entries : ArrayDeque<String>
+    - clock : Clock
+    + onStatusChanged(order : Order, oldStatus : OrderStatus, newStatus : OrderStatus) : void
+    + getRecentEntries() : List<String>
+  }
+}
+
+package decorator {
+  interface K2635751_Bill <<component>> {
+    + getCategorySubtotals() : Map<ProductCategory, BigDecimal>
+    + getCategoryDiscounts() : Map<ProductCategory, BigDecimal>
+    + getDeliveryFee() : BigDecimal
+    + getCategoryTaxes() : Map<ProductCategory, BigDecimal>
+    + getTotal() : BigDecimal
+    + describe() : String
+  }
+  class K2635751_ProductTotalBill {
+    - subtotals : EnumMap<ProductCategory, BigDecimal>
+    - productTotal : BigDecimal
+    + getTotal() : BigDecimal
+    + describe() : String
+  }
+  abstract class K2635751_BillDecorator <<decorator>> {
+    # inner : Bill
+    + getTotal() : BigDecimal
+    # {static} line(label : String, change : BigDecimal, total : BigDecimal) : String
+  }
+  class K2635751_DiscountDecorator {
+    - discounts : Map<ProductCategory, BigDecimal>
+    - totalDiscount : BigDecimal
+    + getCategoryDiscounts() : Map<ProductCategory, BigDecimal>
+    + getTotal() : BigDecimal
+    + describe() : String
+  }
+  class K2635751_DeliveryFeeDecorator {
+    - fee : BigDecimal
+    + getDeliveryFee() : BigDecimal
+    + getTotal() : BigDecimal
+    + describe() : String
+  }
+  class K2635751_TaxDecorator {
+    - taxes : Map<ProductCategory, BigDecimal>
+    - totalTax : BigDecimal
+    + getCategoryTaxes() : Map<ProductCategory, BigDecimal>
+    + getTotal() : BigDecimal
+    + describe() : String
+  }
+}
+
+package util {
+  class K2635751_Validator <<utility>> {
+    - {static} NIC : Pattern
+    - {static} PHONE : Pattern
+    - {static} EMAIL : Pattern
+    - {static} NAME : Pattern
+    + {static} MAX_ORDER_QUANTITY : int = 100
+    + {static} nic(input : String) : String
+    + {static} contactNumber(input : String) : String
+    + {static} email(input : String) : String
+    + {static} fullName(input : String) : String
+    + {static} address(input : String) : String
+    + {static} password(input : String) : String
+    + {static} productName(input : String) : String
+    + {static} unitPrice(price : BigDecimal) : BigDecimal
+    + {static} orderQuantity(quantity : int) : int
+    + {static} stockQuantity(quantity : int) : int
+  }
+  class K2635751_SortUtil <<utility>> {
+    + {static} mergeSort(items : List<T>, comparator : Comparator<T>) : List<T>
+    - {static} merge(left : List<T>, right : List<T>, comparator : Comparator<T>) : List<T>
+  }
+  class K2635751_MoneyUtil <<utility>> {
+    + {static} ZERO : BigDecimal
+    + {static} round(amount : BigDecimal) : BigDecimal
+    + {static} format(amount : BigDecimal) : String
+  }
+  class K2635751_IdGenerator {
+    - counters : HashMap<String, Integer>
+    + next(prefix : String, digits : int) : String
+  }
+  class K2635751_PasswordHasher <<utility>> {
+    + {static} hash(password : String) : String
+  }
+  class K2635751_DataSeeder <<utility>> {
+    + {static} seed(products : ProductService, customers : CustomerService, admins : AdminAuthService) : void
+  }
+}
+
+package exception {
+  class K2635751_FreshMartException
+  class K2635751_ValidationException
+  class K2635751_BusinessRuleException
+  class K2635751_NotFoundException
+}
+
+' model
+K2635751_User <|-- K2635751_Customer
+K2635751_User <|-- K2635751_Administrator
+K2635751_Customer "1" o-- "0..*" K2635751_Order : orderHistory
+K2635751_Order "0..*" --> "1" K2635751_Customer : placed by
+K2635751_Order "1" *-- "1..*" K2635751_OrderItem : contains
+K2635751_Order "1" *-- "1" K2635751_BillBreakdown : bill
+K2635751_Order "1" *-- "1" K2635751_Invoice : invoice
+K2635751_Order "1" o-- "1" K2635751_OrderState : current state
+K2635751_Order "1" o-- "0..*" K2635751_OrderObserver : observers
+K2635751_OrderBuilder ..> K2635751_Order : builds
+K2635751_OrderBuilder --> K2635751_BillingService
+K2635751_OrderBuilder ..> K2635751_PlacedState : initial state
+K2635751_OrderState <|.. K2635751_PlacedState
+K2635751_OrderState <|.. K2635751_PackedState
+K2635751_OrderState <|.. K2635751_OutForDeliveryState
+K2635751_OrderState <|.. K2635751_DeliveredState
+K2635751_OrderState <|.. K2635751_CancelledState
+K2635751_OrderState ..> K2635751_OrderStatus
+K2635751_OrderObserver <|.. K2635751_Customer
+K2635751_OrderObserver <|.. K2635751_OrderActivityLog
+K2635751_Bill <|.. K2635751_ProductTotalBill
+K2635751_Bill <|.. K2635751_BillDecorator
+K2635751_BillDecorator <|-- K2635751_DiscountDecorator
+K2635751_BillDecorator <|-- K2635751_DeliveryFeeDecorator
+K2635751_BillDecorator <|-- K2635751_TaxDecorator
+K2635751_BillDecorator "1" o-- "1" K2635751_Bill : wraps
+K2635751_DiscountDecorator ..> K2635751_DiscountPolicy
+K2635751_DeliveryFeeDecorator ..> K2635751_DeliveryFeePolicy
+K2635751_TaxDecorator ..> K2635751_TaxPolicy
+K2635751_BillingService ..> K2635751_Bill : builds layers
+K2635751_Order "0..*" --> "1" K2635751_DeliveryTimeSlot
+K2635751_OrderItem "0..*" --> "1" K2635751_Product : snapshot of
+K2635751_ShoppingCart "1" *-- "0..*" K2635751_CartItem : lines
+K2635751_CartItem "0..*" --> "1" K2635751_Product
+K2635751_Product "0..*" --> "1" K2635751_ProductCategory
+K2635751_Product "0..*" --> "1" K2635751_StockStatus
+K2635751_BillBreakdown ..> K2635751_ProductCategory
+
+' billing
+K2635751_DiscountPolicy <|.. K2635751_ThresholdCategoryDiscountPolicy
+K2635751_DeliveryFeePolicy <|.. K2635751_HighestCategoryDeliveryFeePolicy
+K2635751_TaxPolicy <|.. K2635751_CategoryTaxPolicy
+K2635751_BillingService "1" o-- "1" K2635751_DiscountPolicy
+K2635751_BillingService "1" o-- "1" K2635751_DeliveryFeePolicy
+K2635751_BillingService "1" o-- "1" K2635751_TaxPolicy
+K2635751_BillingService ..> K2635751_BillBreakdown : creates
+
+' repositories
+K2635751_Repository <|.. K2635751_InMemoryRepository
+K2635751_InMemoryRepository <|-- K2635751_ProductRepository
+K2635751_InMemoryRepository <|-- K2635751_CustomerRepository
+K2635751_InMemoryRepository <|-- K2635751_OrderRepository
+K2635751_ProductRepository "1" o-- "0..*" K2635751_Product
+K2635751_CustomerRepository "1" o-- "0..*" K2635751_Customer
+K2635751_OrderRepository "1" o-- "0..*" K2635751_Order
+
+' services
+K2635751_ProductService --> K2635751_ProductRepository
+K2635751_ProductService --> K2635751_OrderRepository
+K2635751_ProductService ..> K2635751_ProductSortOrder
+K2635751_ProductService ..> K2635751_SortUtil
+K2635751_CustomerService --> K2635751_CustomerRepository
+K2635751_AdminAuthService "1" o-- "1..*" K2635751_Administrator
+K2635751_OrderService --> K2635751_ProductRepository
+K2635751_OrderService --> K2635751_OrderRepository
+K2635751_OrderService --> K2635751_BillingService
+K2635751_OrderService --> K2635751_InvoiceService
+K2635751_OrderService ..> K2635751_ShoppingCart
+K2635751_OrderService ..> K2635751_OrderBuilder : uses
+K2635751_OrderService "1" *-- "1" K2635751_OrderActivityLog
+K2635751_InvoiceService ..> K2635751_Invoice : creates
+K2635751_ProductService --> K2635751_IdGenerator
+K2635751_OrderService --> K2635751_IdGenerator
+
+' ui
+K2635751_Menu <|-- K2635751_MainMenu
+K2635751_Menu <|-- K2635751_CustomerMenu
+K2635751_Menu <|-- K2635751_AdminMenu
+K2635751_Menu --> K2635751_ConsoleIO
+K2635751_Menu ..> K2635751_MenuOption
+K2635751_CustomerMenu "1" *-- "1" K2635751_ShoppingCart : cart
+K2635751_CustomerMenu --> K2635751_Customer
+K2635751_AdminMenu --> K2635751_Administrator
+K2635751_MainMenu --> K2635751_AppContext
+K2635751_CustomerMenu --> K2635751_AppContext
+K2635751_AdminMenu --> K2635751_AppContext
+K2635751_AppContext o-- K2635751_ProductService
+K2635751_AppContext o-- K2635751_CustomerService
+K2635751_AppContext o-- K2635751_OrderService
+K2635751_AppContext o-- K2635751_InvoiceService
+K2635751_AppContext o-- K2635751_AdminAuthService
+K2635751_FreshMartApp ..> K2635751_AppContext : builds
+K2635751_FreshMartApp ..> K2635751_DataSeeder
+K2635751_CustomerMenu ..> K2635751_TablePrinter
+K2635751_AdminMenu ..> K2635751_TablePrinter
+K2635751_ConsoleIO ..> K2635751_InputCancelledException : throws
+K2635751_ConsoleIO ..> K2635751_InputClosedException : throws
+
+' exceptions
+K2635751_FreshMartException <|-- K2635751_ValidationException
+K2635751_FreshMartException <|-- K2635751_BusinessRuleException
+K2635751_FreshMartException <|-- K2635751_NotFoundException
+K2635751_Validator ..> K2635751_ValidationException : throws
+@enduml
